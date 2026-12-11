@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Moneyfront Admin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#0a0f0c;--card:#111a15;--bd:#1f2f27;--fg:#edf1e6;--mut:#83958a;--lime:#b9f55c;--gold:#ffd34d;--red:#ff8a7a;--sea:#5fb3e8;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+h1{font:800 34px/1 'Arial Narrow',system-ui;letter-spacing:.02em;text-transform:uppercase;margin:6px 0}h1 em{color:var(--lime);font-style:normal}
+h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;font-weight:700}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);padding:14px;min-width:0}
+.k{font:800 30px/1.1 'Arial Narrow',system-ui;color:var(--fg)}.k.l{color:var(--lime)}.k.g{color:var(--gold)}.sub{color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:left;font-size:13px}th{color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto;max-height:320px;overflow-y:auto}
+input,button{font:inherit;padding:9px 12px;background:#0d1511;color:var(--fg);border:1px solid #2c4236}button{cursor:pointer;background:var(--lime);color:#07110d;font-weight:700;border-color:var(--lime)}button.q{background:transparent;color:var(--fg);border-color:#3a5446}
+#login{max-width:360px;margin:18vh auto;text-align:center}#login input{width:100%;margin:12px 0}.err{color:var(--red);min-height:20px}
+svg{display:block;width:100%;height:auto}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--lime);margin-right:6px;animation:p 1.6s infinite}@keyframes p{50%{opacity:.3}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style></head><body><div class="wrap">
+<div id="login" class="card"><h1>Moneyfront <em>admin</em></h1><p class="sub">Owner sign-in</p>
+<form id="lf"><input id="pw" type="password" autocomplete="current-password" placeholder="Admin password" aria-label="Admin password"><button>Sign in</button></form><div class="err" id="le"></div></div>
+<div id="dash" hidden>
+<div class="bar"><h1>Control <em>room</em></h1><div class="row"><span class="sub" id="upd"></span><button class="q" id="out">Sign out</button></div></div>
+<div class="grid" id="live"></div>
+<div class="grid" id="kpi"></div>
+<div class="two"><div class="card"><h2>Visitors, last 14 days</h2><div id="c1"></div></div><div class="card"><h2>Games played, last 14 days</h2><div id="c2"></div></div></div>
+<div class="two"><div class="card"><h2>Ad revenue (USD), last 14 days</h2><div id="c3"></div>
+<form id="rf" class="row" style="margin-top:10px"><input id="rd" type="date" aria-label="Date"><input id="ru" type="number" step="0.01" min="0" placeholder="USD earned" aria-label="USD earned" style="width:130px"><button>Save day</button><span class="sub" id="rm"></span></form>
+<p class="sub">Ad networks do not let a website read earnings without a separate API sign-in. Type each day's number from your ad dashboard here and the totals, RPM and chart update.</p></div>
+<div class="card"><h2>New accounts, last 14 days</h2><div id="c4"></div></div></div>
+<div class="two"><div class="card"><h2>Crypto payment addresses</h2>
+<form id="pf" style="display:grid;gap:10px"><label class="sub" for="pu">USDC on Solana: your wallet's public address</label><input id="pu" autocomplete="off" spellcheck="false" placeholder="Solana address (32 to 44 characters)">
+<label class="sub" for="pl2">Litecoin: your wallet's public address</label><input id="pl2" autocomplete="off" spellcheck="false" placeholder="ltc1... or L... or M...">
+<div class="row"><button>Save addresses</button><span class="sub" id="pm"></span></div></form>
+<p class="sub">Public addresses only. Never paste a seed phrase or private key here; the server refuses anything that is not a plain receiving address. Leave a field empty to switch that coin off. Checkout opens as soon as one address is saved.</p></div>
+<div class="card"><h2>Latest crypto orders</h2><table id="co"></table></div></div>
+<div class="two"><div class="card"><h2>Who is on the site now</h2><div class="scroll"><table id="vl"></table></div></div>
+<div class="card"><h2>Top pages (14 days)</h2><table id="tp"></table><h2 style="margin-top:16px">Top players</h2><table id="pl"></table><h2 style="margin-top:16px">Latest store sales</h2><table id="sl"></table></div></div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s);let tok='';try{tok=sessionStorage.getItem('mf_adm')||''}catch(_){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,b){const r=await fetch('/api/admin'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(r.status===401&&tok){tok='';show(false)}if(!r.ok)throw new Error(j.error||'Request failed');return j}
+function show(on){$('#login').hidden=on;$('#dash').hidden=!on}
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';try{const j=await api('/login',{password:$('#pw').value});tok=j.token;try{sessionStorage.setItem('mf_adm',tok)}catch(_){}$('#pw').value='';show(true);load();payLoad()}catch(x){$('#le').textContent=x.message}};
+$('#out').onclick=()=>{tok='';try{sessionStorage.removeItem('mf_adm')}catch(_){}show(false)};
+function card(label,v,sub,c){return `<div class="card"><h2>${label}</h2><div class="k ${c||''}">${v}</div><div class="sub">${sub||''}</div></div>`}
+function chart(el,days,vals,col,money){const W=520,H=150,m=22,mx=Math.max(1,...vals),bw=(W-m)/vals.length;let s=`<svg viewBox="0 0 ${W} ${H+18}" role="img">`;
+ vals.forEach((v,i)=>{const h=Math.round(v/mx*(H-18)),x=m+i*bw;s+=`<rect x="${x+2}" y="${H-h}" width="${bw-4}" height="${h}" fill="${col}"><title>${days[i]}: ${money?'$'+v.toFixed(2):v}</title></rect>`;if(i%2==0||i==vals.length-1)s+=`<text x="${x+bw/2}" y="${H+13}" fill="#83958a" font-size="9" text-anchor="middle">${days[i].slice(8)}</text>`});
+ s+=`<text x="0" y="12" fill="#83958a" font-size="10">${money?'$'+mx.toFixed(2):mx}</text></svg>`;$(el).innerHTML=s}
+function tbl(el,head,rows){$(el).innerHTML=(head?`<tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>`:'')+(rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td class="sub">Nothing yet</td></tr>`)}
+async function load(){if(!tok)return;try{const d=await api('/stats'),t=d.totals,l=d.live;
+ $('#live').innerHTML=card('<span class="dot"></span>On the site now',l.visitors,Object.entries(l.devices).map(([k,v])=>v+' '+k).join(' · ')||'no one','l')+card('In matches now',l.playersInMatches,l.rooms+' open rooms · tick '+l.tickAvgMs+' ms')+card('Visitors today',t.visitorsToday,t.viewsToday+' page views')+card('Games today',t.gamesToday,t.gamesPerVisitor+' per visitor','l')+card('Revenue today','$'+t.revenueToday.toFixed(2),'14 days: $'+t.revenue14d.toFixed(2),'g');
+ $('#kpi').innerHTML=card('Accounts',t.accounts.toLocaleString(),'players with a saved profile')+card('Members',t.members,'Command Pass active')+card('Games, 14 days',t.games14d.toLocaleString(),t.gamesAll.toLocaleString()+' all time')+card('Visitors, 14 days',t.visitors14d.toLocaleString(),'daily unique, anonymous')+card('RPM, 14 days','$'+t.rpm14d,'earnings per 1,000 page views','g')+card('Revenue, all time','$'+t.revenueAll.toFixed(2),'as entered below','g')+card('Longest solo game',t.longestSoloMin+' min','recent 2,000 solo games')+card('Longest multiplayer',t.longestMultiplayerMin+' min','newest 200 matches')+card('Players back this week',t.returning7d,'played in the last 7 days')+card('Credits held',t.creditsInCirculation.toLocaleString(),'across every account');
+ chart('#c1',d.days,d.visitors,'#b9f55c');chart('#c2',d.days,d.solo.map((v,i)=>v+d.multiplayer[i]),'#5fb3e8');chart('#c3',d.days,d.revenue,'#ffd34d',true);chart('#c4',d.days,d.newAccounts,'#b49cff');
+ tbl('#vl',['Page','Device','On site','Seen'],l.list.map(p=>[p.page,p.device,p.mins+' min',p.seenSecAgo+' s ago']));
+ tbl('#tp',['Page','Views'],d.topPages.map(p=>[p.page,p.n]));tbl('#pl',['Name','XP'],d.topPlayers.map(p=>[p.name,p.xp]));tbl('#sl',['When','Item'],d.sales.map(s=>[new Date(s.at).toLocaleString(),s.detail||'']));
+ $('#upd').textContent='Updated '+new Date(d.at).toLocaleTimeString()}catch(x){if(tok)$('#upd').textContent=x.message}}
+$('#rd').value=new Date().toISOString().slice(0,10);
+function payPaint(j){$('#pu').value=j.usdc||'';$('#pl2').value=j.ltc||'';tbl('#co',['When','Item','Coin','Amount','State'],(j.orders||[]).map(o=>[new Date(o.created).toLocaleString(),o.item,o.coin==='usdc'?'USDC':'LTC',o.amount,o.status]))}
+async function payLoad(){try{payPaint(await api('/pay'))}catch(_){}}
+$('#pf').onsubmit=async e=>{e.preventDefault();$('#pm').textContent='';try{payPaint(await api('/pay',{usdc:$('#pu').value,ltc:$('#pl2').value}));$('#pm').textContent='Saved'}catch(x){$('#pm').textContent=x.message}};
+$('#rf').onsubmit=async e=>{e.preventDefault();try{await api('/revenue',{day:$('#rd').value,usd:$('#ru').value});$('#rm').textContent='Saved';load()}catch(x){$('#rm').textContent=x.message}};
+show(!!tok);if(tok){load();payLoad()}setInterval(load,10000);
+</script></body></html>

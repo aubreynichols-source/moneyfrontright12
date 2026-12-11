@@ -1,0 +1,35 @@
+/* Moneyfront war-room skin. Loaded after each page's own styles, so everything here is an override.
+   The look comes from the game: field-map paper lines, map-frame corner ticks, stencil labels, the logo's slant. */
+:root{--sand:#d8c9a0;--paper:#e9dfc4;--rule:#2a3b31}
+body{background:#0a0f0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520' fill='none' stroke='%23d8c9a0' stroke-opacity='.045' stroke-width='1.2'%3E%3Cpath d='M-20 120c60-50 130-40 190-10s110 60 180 30 120-70 190-40'/%3E%3Cpath d='M-20 170c70-46 140-30 196 0s104 56 174 30 126-66 190-36'/%3E%3Cpath d='M-20 228c80-40 150-16 200 14s96 46 170 26 130-58 190-30'/%3E%3Cpath d='M120 330c40-34 96-34 130 0s30 84-10 110-100 16-128-24-24-58 8-86z'/%3E%3Cpath d='M150 350c26-22 60-20 80 2s18 52-6 68-62 10-80-14-14-38 6-56z'/%3E%3Cpath d='M180 372c12-10 28-8 36 2s8 24-4 30-28 4-36-8-4-18 4-24z'/%3E%3Cpath d='M340 400c50-30 110-20 160 10M330 450c60-34 120-26 190 6M-20 470c50-20 90-18 130 4'/%3E%3Cpath d='M380 40c30 20 70 22 110 4M400 80c24 12 50 12 90-2' /%3E%3C/svg%3E") fixed}
+main{position:relative;z-index:1}
+.hdrmap{position:absolute;left:0;right:0;width:100%;height:250px;z-index:0;opacity:.5;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 25%,transparent);mask-image:linear-gradient(180deg,#000 25%,transparent)}
+/* menu: same lettering as the front page, with a bar that draws in under the link */
+.nav{gap:2px}
+.nav a{position:relative;font:600 16px/1 'Rajdhani','Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#c9d2c6;background:none!important;box-shadow:none!important;border-radius:0;padding:10px 13px}
+.nav a::after{content:'';position:absolute;left:13px;bottom:3px;height:2px;width:12px;background:var(--lime);opacity:.45;transition:width .2s ease,opacity .2s ease}
+.nav a:hover{color:#fff}.nav a:hover::after,.nav a.on::after{width:calc(100% - 26px);opacity:1}
+.nav a.on{color:#fff}
+.logo b{font-family:'Rajdhani','Barlow Condensed',system-ui,sans-serif;font-weight:700;letter-spacing:.1em}
+/* headings: the accent word is a stencil label, slanted like the logo */
+h1{font-weight:800}
+h1 em{display:inline-block;color:var(--ink)!important;background:var(--lime);padding:.02em .16em .04em;margin:0 .02em;transform:skewX(-8deg);line-height:.92;text-shadow:none}
+.eyebrow{font:600 12px/1.2 var(--mono);letter-spacing:.12em;color:var(--sand)}
+.eyebrow::before{content:'\25B8\00a0'}
+.eyebrow[data-g]::after{content:'\00a0\00a0\00B7\00a0\00a0GRID ' attr(data-g);color:var(--mut)}
+h2{letter-spacing:.03em}
+.lbl,th{font-family:var(--mono);font-weight:600;letter-spacing:.1em;color:#9aa890}
+/* panels: square, with map-frame ticks in the corners */
+.card,.tw{border-radius:3px;border-color:var(--rule);background-color:#101813;position:relative}
+.card{background-image:linear-gradient(var(--sand),var(--sand)),linear-gradient(var(--sand),var(--sand)),linear-gradient(var(--sand),var(--sand)),linear-gradient(var(--sand),var(--sand)),linear-gradient(var(--sand),var(--sand)),linear-gradient(var(--sand),var(--sand)),linear-gradient(var(--sand),var(--sand)),linear-gradient(var(--sand),var(--sand));background-repeat:no-repeat;
+ background-size:12px 2px,2px 12px,12px 2px,2px 12px,12px 2px,2px 12px,12px 2px,2px 12px;background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%}
+.btn{border-radius:3px;font:700 14.5px/1 'Rajdhani','Barlow Condensed',system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;padding:12px 20px}
+.btn.pri{border-radius:0;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);padding-inline:26px}
+.pill{border-radius:2px}.seg{border-radius:3px}.seg button{border-radius:2px}
+input[type=text],input[type=number],select,textarea{border-radius:3px}
+.bal{border-radius:3px;border-color:var(--rule)}
+.sample{border-radius:3px;border-style:solid;border-color:rgba(216,201,160,.3);background:rgba(216,201,160,.05);color:var(--paper)}
+.sample::before{border-radius:2px;background:var(--sand)}
+.foot{font-family:var(--mono);font-size:12px;letter-spacing:.02em}
+@media(max-width:760px){.nav a{font-size:15px;padding:9px 10px}.nav a::after{left:10px}.nav a:hover::after,.nav a.on::after{width:calc(100% - 20px)}.hdrmap{height:200px}}
+.bal{justify-self:end;width:max-content;max-width:100%}

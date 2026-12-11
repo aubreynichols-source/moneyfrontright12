@@ -1,0 +1,1 @@
+# Adsterra: after approval, paste the exact ads.txt line from your Adsterra dashboard (Websites > your site > ads.txt) here, then delete this comment line.

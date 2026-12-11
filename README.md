@@ -128,3 +128,63 @@ Every page shows a PIN screen first (PIN `12345`, set in `tools/pages/gate.html`
 - Never commit secrets (Privy app secret, API keys). Only the public Privy app ID belongs in front-end code.
 - Multiplayer has no accounts yet: a player is whoever holds the browser tab. Tie seats to real logins before any money is involved.
 - Real-money matches need escrow for buy-ins, server-side payouts, and a legal review of where paid matches can be offered.
+
+## Admin dashboard and ads (added Dec 11)
+- Set `ADMIN_PASSWORD` on the server, then open `/admin`. It shows live visitors, games played, accounts, members and the ad revenue you type in per day. Without the variable the dashboard is off.
+- Ads: the network is Adsterra; put each page's banner key in `public/config.js` (`MF_ADS.slots`, with width and height; optional Social Bar script in `MF_ADS.script`). Nothing loads until a visitor accepts the cookie banner. Privacy policy is `/privacy` (fill in your contact email).
+
+## Going live checklist
+1. Render env: `ADMIN_PASSWORD` (dashboard), `PRIVY_*` only if you add Privy later, leave `ALLOW_TEST_SOL` and `ALLOW_TEST_PURCHASES` unset on the public site.
+2. `public/config.js`: set `MF_SERVER` if the pages are not served by this Node app, `MF_COMMUNITY` (Discord link) and `MF_ADS` (your ad network script).
+3. `public/ads.txt`: paste the ads.txt line Adsterra gives you. `public/privacy.html`: put your contact email in.
+4. Sitemap and canonical links assume `https://moneyfront.xyz`. Search a `NOINDEX=1` env on any staging copy.
+
+## Project status (Dec 11, 2026)
+
+**What this is.** Moneyfront is a browser territory RTS (OpenFront-inspired). The public site is the free, ad-supported edition: no wallets, no stakes. Cosmetics cost Credits earned by playing. The Steam edition "Frontline" has no money at all. A separate real-SOL site is planned later; its pages sit in `sol-site/` (not deployed) and the two sites must never link to each other.
+
+**Built and working**
+- Game (`public/game.html`): 26 maps, NPC nations, boats, missiles, trade ports with levels 1 to 5, drones and MLRS, multiplayer through the Node server.
+- Start spot: players pick a start where they like. Nothing in the game tells players where to start; working that out is part of the strategy.
+- Fairness: trading with a foreign port pays both sides; the Relay cosmetic's match bonus was raised.
+- Accounts: guest play, plus name and password sign-in (`/login`) that keeps guest progress. No password reset yet.
+- Hideout and cosmetics shop, profile (dog-tag dossier), map creator page with the 2.5% creator earnings explanation (cosmetic sales shared by minutes played on a creator's maps; not tracked yet because community maps are not playable by others).
+- Command Pass: $5 a month, gold badge, no ads (members skip the cookie banner and all ad slots).
+- Admin dashboard at `/admin` (needs `ADMIN_PASSWORD`): live visitors, games, longest solo and multiplayer game, sign-ups, members, daily revenue you enter by hand.
+- Production prep: loading screen to stop the unstyled flash, 404 page, `robots.txt`, `sitemap.xml`, share image, privacy and cookie policy, cookie banner.
+
+**Ads.** The network is Adsterra. Put each page's banner key in `public/config.js` (`MF_ADS.slots`) and the ads.txt line Adsterra gives you in `public/ads.txt`. Nothing loads until the visitor accepts cookies.
+
+**Payments (crypto).** Paddle is built (`server/paddle.js`, `PADDLE_SETUP.md`) but dormant: the owner cannot use it right now. Checkout is crypto instead (`server/crypto.js`): USDC on Solana and Litecoin, for the Command Pass (one payment, 30 days) and the bundles. Polygon (USDC or USDT) comes later.
+- Set the receiving addresses in `/admin` under "Crypto payment addresses". Only public addresses are accepted; seed phrases and private keys are refused by the address check. Checkout opens as soon as one address is saved, and a coin with an empty address is off.
+- How it works: the buyer picks a coin and gets an exact amount (the last four digits are a unique tag per open order) and your address. The server watches the chain (Solana RPC, litecoinspace.org, CoinGecko for the LTC price) and grants the item once a matching, confirmed payment arrives after the order was made. Orders expire after 2 hours. Wrong amounts are not credited; handle those by hand from the order list in `/admin`.
+- Env (optional): `SOLANA_RPC` (the free public RPC is rate-limited; use a provider key for real traffic), `LTC_API`, `ONRAMP_URL` (the "buy crypto with a card" link on the checkout; default moonpay.com/buy).
+- Tested with a fake blockchain (`node tests/crypto.test.js`, 19 checks). Not tested against the live networks from this build environment, so make one real $5 test payment of each coin before announcing.
+- Heads up: this puts crypto on the free site. Check the rules and taxes where you and your buyers are (money-transmitter and sales-tax rules); I am not a lawyer or tax adviser. Refunds are manual and blockchain payments cannot be reversed.
+
+**To do before posting content**
+1. Set `ADMIN_PASSWORD` on Render. Leave `ALLOW_TEST_PURCHASES` and `ALLOW_TEST_SOL` unset.
+2. Add the contact email on `/privacy` (still a placeholder).
+3. Get Adsterra approved, then add banner keys and the ads.txt line.
+4. Confirm the live domain. Sitemap, canonical and share tags assume `https://moneyfront.xyz`; change them if the game lives on tilewars.xyz.
+5. Save your Solana and Litecoin receiving addresses in `/admin`, then make a real test payment of each.
+
+**Known gaps and later work**
+- Front page still opens every section with the same two-line heading; this is the main thing that looks machine-made.
+- `math.html` lacks the loading screen and the drone and MLRS numbers.
+- Not tested: a real two-player match after the coast rule, first-person view lag on phones.
+- Other fairness items left open: missiles favour the attacker, late towns never pay back, spawn picks are visible to others.
+- Creator earnings tracking, a real-SOL site, a Roblox port, and a password reset are all later.
+- `tests/accounts-browser.test.js` is stale and fails; `tests/api.test.js` passes (33 of 33).
+
+## Motion (public/fx.js)
+Sections ease in once as you scroll, cards pick up a soft light under the pointer, buttons respond to hover and press, and the header settles on scroll. All of it is off for visitors who ask their device for reduced motion, and nothing stays hidden if the script fails.
+
+## Front page copy (Dec 11)
+Section headings were all the same big two-line stencil. The hero and "One map. One winner." keep it; Terrain, Economy, Map maker and the closing call use quieter one-sentence headings (`h2.quiet`, `h2.soft` in `index.html`). Returning players (saved Credits on the device) see a "Welcome back" line under the hero buttons.
+
+## Retention and typefaces (Dec 11)
+- **Daily supply drop** (`POST /api/daily`, `public/retain.js`): free Credits once per UTC day, on a 7-day ladder (50, 60, 75, 90, 110, 130, 200). Missing a day starts it again. Claimed on the server, so it cannot be farmed from the browser. Shown on the Hideout and Profile pages; the home page mentions it to returning players. Test: `node tests/daily.test.js`.
+- **Next unlock**: the cheapest cosmetic you don't own yet, with a progress bar of your Credits toward it (Hideout, Profile, and the match-result screen).
+- **Match-result screen**: "Rematch" on the same map, "New map", and after a win a link to try the next AI difficulty. No strategy tips: players work that out themselves.
+- **Typefaces** (`public/type.js`): six sets (field, stencil, editorial, poster, dispatch, archive). Open any page with `?fonts` to get a picker; your choice applies to your own browser only. To make it the site default, set `window.MF_TYPE` in `public/config.js`. "Hide" removes the picker.

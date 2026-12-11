@@ -15,6 +15,9 @@ const crypto = require('crypto');
 const { createSim } = require('./server/sim');
 const { openStore } = require('./server/store');
 const { makeApi, makePrivy } = require('./server/api');
+const { makeAdmin } = require('./server/admin');
+const { makePaddle } = require('./server/paddle');
+const { makeCrypto } = require('./server/crypto');
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
 
 const PORT = process.env.PORT || 3000;
@@ -48,7 +51,7 @@ if (TRUST_PROXY) app.set('trust proxy', 1);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (process.env.NOINDEX === '1') res.setHeader('X-Robots-Tag', 'noindex, nofollow');   // set NOINDEX=1 on a staging copy so search engines skip it
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');                 // nobody else may put these pages in a frame
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=15552000');
@@ -74,15 +77,8 @@ app.use('/api', (req, res, next) => {
   next();
 });
 const store = openStore(DATA_FILE);
-const accounts = makeApi({ store, allowTestSol: ALLOW_TEST_SOL, privy: makePrivy(process.env.PRIVY_APP_ID, process.env.PRIVY_VERIFICATION_KEY) });
-app.get('/api/rooms', (req, res) => {
-  let waiting = 0, playing = 0, open = 0, matches = 0;
-  for (const r of rooms.values()) {
-    if (r.phase === 'lobby') { if (r.public) { open++; waiting += r.players.length; } }
-    else if (r.phase === 'pick' || r.phase === 'play') { matches++; playing += r.players.length; }
-  }
-  res.set('Cache-Control', 'no-store').json({ waiting, open, playing, matches });
-});
+let paddle = null, pay = null;
+const accounts = makeApi({ paddleClient: () => paddle.client(), cryptoClient: () => pay.client(), store, allowTestSol: ALLOW_TEST_SOL, allowTestPurchases: process.env.ALLOW_TEST_PURCHASES === '1', privy: makePrivy(process.env.PRIVY_APP_ID, process.env.PRIVY_VERIFICATION_KEY) });
 app.get('/api/matches', (req, res) => res.json(store.S.matchRecent.all().map(m => { const r = JSON.parse(m.rec); return { code: r.code, ended: r.ended, map: r.map, players: r.names.length, ticks: r.ticks }; })));
 app.get('/api/match/:code', (req, res) => {
   const code = cleanCode(req.params.code), row = store.S.matchByCode.get(code), r = row ? JSON.parse(row.rec) : null, live = rooms.get(code);
@@ -90,8 +86,18 @@ app.get('/api/match/:code', (req, res) => {
   if (live) return res.json({ code, commit: live.commit, live: true });   // seed stays secret until the match ends
   res.status(404).json({ error: 'No finished match with that code. Records are kept for the newest 200 matches and are lost when the server restarts.' });
 });
+paddle = makePaddle({ store, paidGrant: (...a) => accounts.paidGrant(...a) });
+app.post('/api/paddle/webhook', express.raw({ type: '*/*', limit: '256kb' }), (req, res) => { const r = paddle.handle(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '', req.headers['paddle-signature']); res.status(r.status).send(r.body); });
+pay = makeCrypto({ store, quote: (...a) => accounts.quote(...a), grant: (...a) => accounts.paidGrant(...a), accountFromToken: t => accounts.accountFromToken(t) });
+pay.begin();
+app.use('/api/pay', pay.router);
+const admin = makeAdmin({ store, pay, ipOf: req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?',
+  live: () => ({ rooms: rooms.size, players: [...rooms.values()].reduce((n, r) => n + r.players.length, 0), tickAvgMs: perf.ticks ? +(perf.ms / perf.ticks).toFixed(2) : 0 }) });
+app.use('/api', admin.pub);
+app.use('/api/admin', admin.adm);
 app.use('/api', accounts.router);
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: 0 }));
+app.use((req, res) => { if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found.' }); res.status(404).sendFile(path.join(__dirname, 'public', '404.html')); });
 
 const server = http.createServer(app);
 const io = new Server(server, {

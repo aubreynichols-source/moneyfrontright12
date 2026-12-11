@@ -1,6 +1,11 @@
 node_modules
 .git
-tools
-!tools/pages
-!tools/pages/skins.js
 *.zip
+data
+steam
+dist-steam
+tests
+sol-site
+ZombieFront-repo
+tools
+!tools/pages/skins.js
